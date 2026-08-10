@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NI²AD · El Niño 2015/16 e 2023/24 — Impactos no Estado do Rio de Janeiro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --navy:#0B2545; --navy-2:#123256; --navy-3:#1B4370;
+  --orange:#FF6E1F; --orange-dim:#C7541A;
+  --lblue:#B0C8E0; --paper:#F2F5F8; --ink:#0A1826;
+  --c-clima:#4CA9E0; --c-hidrico:#1E7FB8; --c-fogo:#FF6E1F;
+  --c-saude:#E0435C; --c-agro:#7FB335; --c-energia:#F2B705; --c-social:#9B6FD1;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono","Roboto Mono",Menlo,monospace;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+
+/* ---------- Barra superior ---------- */
+.topbar{height:5px;background:var(--orange)}
+header{background:var(--navy);color:#fff;padding:22px 28px 20px}
+.hd-row{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;max-width:1580px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:14px}
+.sigla{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--orange);border:1px solid var(--orange);padding:5px 9px;border-radius:3px;white-space:nowrap}
+h1{font-size:20px;font-weight:650;letter-spacing:-.015em}
+.sub{font-size:12.5px;color:var(--lblue);margin-top:3px}
+.hd-meta{font-family:var(--mono);font-size:10.5px;color:var(--lblue);text-align:right;line-height:1.8}
+.hd-meta b{color:#fff;font-weight:500}
+
+/* ---------- Aviso metodológico ---------- */
+.warn{max-width:1580px;margin:18px auto 0;padding:0 28px}
+.warn-in{background:#fff;border-left:4px solid var(--orange);border-radius:0 6px 6px 0;padding:14px 18px;box-shadow:0 1px 3px rgba(11,37,69,.08)}
+.warn-in h3{font-size:11px;font-family:var(--mono);letter-spacing:.14em;color:var(--orange-dim);margin-bottom:8px}
+.warn-in ol{margin-left:17px;font-size:13px;color:#33475e}
+.warn-in li{margin-bottom:5px}
+.warn-in b{color:var(--navy)}
+
+/* ---------- Filtro de período ---------- */
+.periodbar{max-width:1580px;margin:18px auto 0;padding:0 28px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.periodbar .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;color:#5b7189}
+.pbtn{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:7px 14px;border:1px solid #cbd8e6;background:#fff;color:var(--navy);border-radius:4px;cursor:pointer;transition:.15s}
+.pbtn:hover{border-color:var(--navy-3)}
+.pbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ---------- KPIs ---------- */
+.kpis{max-width:1580px;margin:14px auto 0;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:7px;padding:15px 16px;border-top:3px solid var(--navy-3);box-shadow:0 1px 3px rgba(11,37,69,.07);position:relative;overflow:hidden}
+.kpi .tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#7d92a8}
+.kpi .val{font-size:29px;font-weight:700;letter-spacing:-.03em;margin:5px 0 1px;line-height:1.05}
+.kpi .unit{font-size:14px;font-weight:600;color:#5b7189;margin-left:2px}
+.kpi .desc{font-size:11.5px;color:#4a6076;line-height:1.4}
+.kpi .yr{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;background:var(--paper);color:#5b7189}
+.k-fogo{border-top-color:var(--c-fogo)} .k-fogo .val{color:var(--c-fogo)}
+.k-hid{border-top-color:var(--c-hidrico)} .k-hid .val{color:var(--c-hidrico)}
+.k-sau{border-top-color:var(--c-saude)} .k-sau .val{color:var(--c-saude)}
+.k-cli{border-top-color:var(--c-clima)} .k-cli .val{color:#2b8ac4}
+.k-ene{border-top-color:var(--c-energia)} .k-ene .val{color:#c99404}
+.k-soc{border-top-color:var(--c-social)} .k-soc .val{color:var(--c-social)}
+
+/* ---------- Layout principal ---------- */
+.wrap{max-width:1580px;margin:20px auto 0;padding:0 28px;display:grid;grid-template-columns:1fr 448px;gap:18px;align-items:start}
+@media(max-width:1180px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(11,37,69,.08);overflow:hidden}
+.ph{padding:13px 18px;border-bottom:1px solid #e3eaf2;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ph h2{font-size:13.5px;font-weight:650;color:var(--navy)}
+.ph .note{font-family:var(--mono);font-size:9.5px;color:#7d92a8;letter-spacing:.05em}
+
+/* ---------- Mapa ---------- */
+#map{height:648px;width:100%;background:#dfe7ef}
+.leaflet-container{font-family:var(--sans)}
+.leaflet-popup-content-wrapper{border-radius:7px;box-shadow:0 6px 24px rgba(11,37,69,.24);padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0;width:326px!important;line-height:1.45}
+.pop-h{background:var(--navy);color:#fff;padding:11px 14px 10px}
+.pop-h .cat{font-family:var(--mono);font-size:9px;letter-spacing:.13em;opacity:.85;display:flex;align-items:center;gap:6px}
+.pop-h .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pop-h h4{font-size:13.5px;font-weight:650;margin-top:5px;line-height:1.3}
+.pop-b{padding:12px 14px}
+.pop-b p{font-size:12.3px;color:#33475e;margin-bottom:10px}
+.pop-geo{background:var(--paper);border-radius:5px;padding:9px 11px;margin-bottom:10px}
+.pop-geo dl{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:11px}
+.pop-geo dt{font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:#7d92a8;padding-top:1px}
+.pop-geo dd{color:var(--navy);font-weight:500}
+.prec{display:inline-block;font-family:var(--mono);font-size:8.5px;letter-spacing:.07em;padding:2px 6px;border-radius:3px}
+.prec.exata{background:#dcf0e0;color:#1e6b2e}
+.prec.aprox{background:#fde9d5;color:#a3510f}
+.prec.centroide{background:#e2e9f2;color:#3d5a7d}
+.pop-src{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--orange-dim);text-decoration:none;border-bottom:1px solid rgba(255,110,31,.35);padding-bottom:1px}
+.pop-src:hover{color:var(--orange)}
+
+/* ---------- Legenda ---------- */
+.legend{background:#fff;padding:9px 12px;border-radius:6px;box-shadow:0 2px 10px rgba(11,37,69,.18);font-size:11px;line-height:1.9;max-width:186px}
+.legend .lt{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#7d92a8;margin-bottom:5px}
+.legend .li{display:flex;align-items:center;gap:7px;color:#33475e}
+.legend .sw{width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(11,37,69,.22);flex:none}
+.legend .div{border-top:1px solid #e3eaf2;margin:6px 0 4px}
+.legend .sz{display:flex;align-items:center;gap:7px;color:#5b7189;font-size:10px}
+.legend .r-lg,.legend .r-sm{border-radius:50%;background:#7d92a8;flex:none}
+.legend .r-lg{width:15px;height:15px} .legend .r-sm{width:8px;height:8px}
+
+/* ---------- Camadas ---------- */
+.layers{padding:12px 18px 15px;border-top:1px solid #e3eaf2;background:#fafcfe}
+.lay-t{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:#7d92a8;margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:6px 11px 6px 8px;border:1px solid #d6e0ea;border-radius:20px;cursor:pointer;user-select:none;background:#fff;transition:.15s}
+.chip:hover{border-color:#9fb4ca}
+.chip input{appearance:none;width:13px;height:13px;border:1.5px solid #b6c6d6;border-radius:3px;cursor:pointer;flex:none;position:relative}
+.chip input:checked{background:var(--cc);border-color:var(--cc)}
+.chip input:checked::after{content:"";position:absolute;left:3.5px;top:.5px;width:3.5px;height:7.5px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.chip .n{font-family:var(--mono);font-size:9.5px;color:#8298ae;margin-left:1px}
+.chip.off{opacity:.46}
+.lay-acts{margin-top:10px;display:flex;gap:8px}
+.mini{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;padding:5px 11px;border:1px solid #d6e0ea;background:#fff;border-radius:4px;cursor:pointer;color:#5b7189}
+.mini:hover{border-color:var(--navy-3);color:var(--navy)}
+
+/* ---------- Cronologia ---------- */
+.tl-body{max-height:820px;overflow-y:auto;padding:4px 0}
+.tl-body::-webkit-scrollbar{width:8px}
+.tl-body::-webkit-scrollbar-thumb{background:#ccd8e5;border-radius:4px}
+.yr-sep{position:sticky;top:0;z-index:3;background:linear-gradient(#fff 76%,rgba(255,255,255,0));padding:11px 18px 7px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--navy);border-bottom:1px solid #eef3f8}
+.ev{display:grid;grid-template-columns:16px 1fr;gap:11px;padding:11px 18px;border-bottom:1px solid #f0f4f8;cursor:pointer;transition:.13s}
+.ev:hover{background:#f7fafd}
+.ev.sel{background:#eef5fc;box-shadow:inset 3px 0 0 var(--orange)}
+.ev-mk{margin-top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px currentColor}
+.ev-d{font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;color:#8298ae}
+.ev-t{font-size:12.8px;font-weight:600;color:var(--navy);margin:2px 0 3px;line-height:1.35}
+.ev-x{font-size:11.5px;color:#546a80;line-height:1.45}
+.ev-f{margin-top:6px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.ev-lk{font-size:10.5px;font-weight:600;color:var(--orange-dim);text-decoration:none;display:inline-flex;align-items:center;gap:3px}
+.ev-lk:hover{text-decoration:underline}
+.ev-pin{font-family:var(--mono);font-size:9px;color:#9fb0c2;border:1px solid #e3eaf2;padding:1px 6px;border-radius:3px}
+.ev-pin:hover{border-color:var(--orange);color:var(--orange-dim)}
+
+footer{max-width:1580px;margin:22px auto;padding:0 28px 30px;font-size:11px;color:#7d92a8;line-height:1.7}
+footer b{color:var(--navy-3)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<header>
+  <div class="hd-row">
+    <div class="brand">
+      <span class="sigla">NI²AD · FE-SEDEC</span>
+      <div>
+        <h1>El Niño 2015/2016 e 2023/2024 — Impactos no Estado do Rio de Janeiro</h1>
+        <div class="sub">Painel de subsídio ao Plano Estratégico Estadual de Preparação e Resposta aos Impactos do El Niño</div>
+      </div>
+    </div>
+    <div class="hd-meta">
+      Recorte territorial · <b>92 municípios / 11 REDECs</b><br>
+      Registros georreferenciados · <b id="nTot">—</b><br>
+      Compilação · <b>30 jul 2026</b>
+    </div>
+  </div>
+</header>
+
+<div class="warn">
+  <div class="warn-in">
+    <h3>ADVERTÊNCIA METODOLÓGICA — LER ANTES DE CITAR</h3>
+    <ol>
+      <li>A crise hídrica de 2014–2015 no RJ <b>não foi causada pelo El Niño</b>. O colapso do Paraíba do Sul ocorreu em fev/2015; o evento só se configurou a partir de ~mar/2015. A literatura atribui a seca a bloqueio atmosférico persistente e ausência de ZCAS.</li>
+      <li>O El Niño 2015/16 foi, no RJ, <b>majoritariamente fator de recuperação hídrica</b> (volume equivalente: 9,9% em dez/2015 → 48,9% em dez/2016).</li>
+      <li>Os incêndios e a crise hídrica de <b>ago–nov/2024 ocorreram após o término formal do El Niño</b> (~mai–jun/2024). São legado hidrológico e de dessecação de biomassa, não impacto simultâneo.</li>
+      <li><b>O sinal do El Niño não é homogêneo no estado.</b> Estudo de atribuição (NHESS 2025) mostra correlação significativa entre temperatura extrema e ENOS <b>apenas em Campos e Itaperuna</b> (leste/norte); em Resende, Alto da Boa Vista e Cordeiro não há correlação significativa — ali o motor é a mudança climática. Um índice estadual único mascara essa diferença.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="periodbar">
+  <span class="lbl">PERÍODO</span>
+  <button class="pbtn on" data-per="all">Ambos os eventos</button>
+  <button class="pbtn" data-per="2015">El Niño 2015/2016</button>
+  <button class="pbtn" data-per="2023">El Niño 2023/2024</button>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="ph">
+      <h2>WebMap — Região Sudeste com ênfase no Estado do Rio de Janeiro</h2>
+      <span class="note">CLIQUE NO PONTO PARA VER LOCALIZAÇÃO, PRECISÃO E FONTE</span>
+    </div>
+    <div id="map"></div>
+    <div class="layers">
+      <div class="lay-t">CAMADAS TEMÁTICAS — EIXOS DE MONITORAMENTO</div>
+      <div class="chips" id="chips"></div>
+      <div class="lay-acts">
+        <button class="mini" id="allOn">MARCAR TODAS</button>
+        <button class="mini" id="allOff">DESMARCAR TODAS</button>
+        <button class="mini" id="fitRJ">ENQUADRAR RJ</button>
+        <button class="mini" id="fitSE">ENQUADRAR SUDESTE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph">
+      <h2>Cronologia de fatos</h2>
+      <span class="note" id="nEv">—</span>
+    </div>
+    <div class="tl-body" id="tl"></div>
+  </div>
+</div>
+
+<footer>
+  <b>Sobre o georreferenciamento:</b> nenhum registro deste painel possui coordenada oficial de campo. Cada ponto exibe, no popup, o nível de precisão adotado —
+  <span class="prec exata">EXATA</span> equipamento ou estação identificada,
+  <span class="prec aprox">APROXIMADA</span> bairro, comunidade, unidade de conservação ou sistema de abastecimento,
+  <span class="prec centroide">CENTROIDE</span> sede municipal ou centro geográfico da região.
+  Posições aproximadas e centroides <b>não devem ser usadas para análise espacial métrica</b> (distância, densidade, buffer); servem apenas à localização visual do fato.
+  <br><br>
+  <b>Indicadores de fogo não são intercambiáveis:</b> focos AQUA_M-T (INPE), focos totais BDQueimadas e ocorrências atendidas pelo CBMERJ têm bases distintas. Uma ocorrência atendida não equivale a um foco detectado, e nenhum dos dois equivale a área queimada.
+  <br><br>
+  Todos os valores foram extraídos de fonte primária ou de cobertura jornalística contemporânea aos eventos. Nenhum dado foi estimado, interpolado ou inferido. Os links abrem a referência original em nova aba.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ============ CATEGORIAS (EIXOS) ============ */
+const CAT = {
+  clima:   {n:"I · Clima e meteorologia",       c:"#4CA9E0"},
+  hidrico: {n:"II · Recursos hídricos",         c:"#1E7FB8"},
+  fogo:    {n:"III · Incêndios florestais",     c:"#FF6E1F"},
+  saude:   {n:"IV · Saúde pública",             c:"#E0435C"},
+  agro:    {n:"V · Agropecuária",               c:"#7FB335"},
+  energia: {n:"VI · Energia",                   c:"#F2B705"},
+  social:  {n:"VII · Proteção social",          c:"#9B6FD1"}
+};
+
+/* ============ REGISTROS ============
+   per: "2015" = janela El Niño 2015/16 | "2023" = janela El Niño 2023/24
+   prec: exata | aprox | centroide
+   w: peso visual (1 pequeno · 3 grande)
+====================================== */
+const D = [
+/* ---- EIXO II · HÍDRICO — 2015/16 ---- */
+{id:1,cat:"hidrico",per:"2015",d:"2015-02-01",dl:"1º fev 2015",
+ t:"Paraíba do Sul atinge 0,33% de volume útil — mínimo histórico absoluto",
+ x:"O reservatório equivalente do Sistema Hidráulico do Rio Paraíba do Sul chegou a 0,33% de volume útil, o menor valor de todo o histórico. Sistema abastece cerca de 9 milhões de pessoas na RMRJ.",
+ lat:-22.480,lng:-43.828,prec:"aprox",w:3,
+ loc:"Barragem de Santa Cecília",mun:"Barra do Piraí",reg:"Médio Paraíba",redec:"REDEC Médio Paraíba",
+ src:"ANA — Paraíba do Sul (saiba mais)",url:"https://www.gov.br/ana/pt-br/sala-de-situacao/paraiba-do-sul/paraiba-do-sul-saiba-mais"},
+
+{id:2,cat:"hidrico",per:"2015",d:"2015-02-01",dl:"jan–fev 2015",
+ t:"Reservatório de Paraibuna opera em volume morto",
+ x:"Paraibuna operou abaixo do nível operacional mínimo. É o reservatório de cabeceira e maior regularizador do sistema que transpõe água para o Guandu.",
+ lat:-23.383,lng:-45.617,prec:"aprox",w:2,
+ loc:"UHE Paraibuna",mun:"Paraibuna (SP)",reg:"Vale do Paraíba paulista — cabeceira do sistema que abastece a RMRJ",redec:"Fora do ERJ — cabeceira",
+ src:"INEA — Monitoramento dos reservatórios",url:"https://www.inea.rj.gov.br/ar-agua-e-solo/seguranca-hidrica/monitoramento-dos-reservatorios-do-paraiba-do-sul/"},
+
+{id:3,cat:"hidrico",per:"2015",d:"2015-02-01",dl:"jan–fev 2015",
+ t:"Reservatório de Santa Branca opera em volume morto",
+ x:"Segundo reservatório do sistema a romper o nível operacional mínimo durante a crise de 2014–2015.",
+ lat:-23.397,lng:-45.885,prec:"aprox",w:1,
+ loc:"UHE Santa Branca",mun:"Santa Branca (SP)",reg:"Vale do Paraíba paulista",redec:"Fora do ERJ — cabeceira",
+ src:"ANA — Paraíba do Sul (saiba mais)",url:"https://www.gov.br/ana/pt-br/sala-de-situacao/paraiba-do-sul/paraiba-do-sul-saiba-mais"},
+
+{id:4,cat:"hidrico",per:"2015",d:"2015-06-25",dl:"jun 2015",
+ t:"Transposição em Santa Cecília reduzida de 250 para cenário de 110 m³/s",
+ x:"Vazão transposta para o Guandu caiu de ~250 m³/s (pré-crise) para 180 m³/s no início de 2015, com cenário de contingência trabalhado em torno de 110 m³/s.",
+ lat:-22.752,lng:-43.633,prec:"aprox",w:2,
+ loc:"ETA Guandu — maior estação de tratamento em operação contínua do mundo",mun:"Nova Iguaçu / Seropédica",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Clube de Engenharia — XI CBDMA",url:"https://portalclubedeengenharia.org.br/2015/06/25/no-xi-cbdma-sociedade-e-poder-publico-buscam-saidas-para-a-crise-da-agua-e-a-tragedia-do-saneamento/"},
+
+{id:5,cat:"hidrico",per:"2015",d:"2016-11-01",dl:"1º nov 2016",
+ t:"Recuperação: retorno à vazão objetivo de 190 m³/s em Santa Cecília",
+ x:"Com volume equivalente em 45,8%, foi possível retomar a vazão objetivo. Volume subiu de 9,9% (dez/2015) para 48,9% (dez/2016) — o El Niño 2015/16 atuou como fator de recuperação hídrica no RJ.",
+ lat:-22.480,lng:-43.828,prec:"aprox",w:3,
+ loc:"Barragem de Santa Cecília",mun:"Barra do Piraí",reg:"Médio Paraíba",redec:"REDEC Médio Paraíba",
+ src:"INEA — Monitoramento dos reservatórios",url:"https://www.inea.rj.gov.br/ar-agua-e-solo/seguranca-hidrica/monitoramento-dos-reservatorios-do-paraiba-do-sul/"},
+
+{id:6,cat:"hidrico",per:"2015",d:"2015-12-31",dl:"ano de 2015",
+ t:"Foz do Paraíba do Sul: 185 dias abaixo da vazão ecológica",
+ x:"O CBH Baixo Paraíba do Sul e Itabapoana contabilizou 185 dias do ano de 2015 com vazão média diária abaixo da vazão ecológica, com registro anual de intrusão salina na ETA local.",
+ lat:-21.640,lng:-41.051,prec:"centroide",w:2,
+ loc:"Captação para abastecimento público — foz do Paraíba do Sul",mun:"São João da Barra",reg:"Norte Fluminense",redec:"REDEC Norte",
+ src:"CBH Baixo Paraíba — RT-SM-035/2023 (PDF)",url:"https://cbhbaixoparaiba.org.br/wp-content/uploads/RT-SM-035-2023-Impactos-de-Novas-Transposicoes-na-Regiao-Hidrografica-do-Baixo-Paraiba-do-Sul-e-Itabapoana.pdf"},
+
+/* ---- EIXO II · HÍDRICO — 2023/24 ---- */
+{id:7,cat:"hidrico",per:"2023",d:"2024-08-02",dl:"jul–ago 2024",
+ t:"Geosmina e algas tóxicas no Paraíba do Sul — água turva em Campos",
+ x:"Identificação de geosmina e algas produtoras de toxinas. Moradores receberam água turva, com cheiro e gosto; uso de carvão ativado. Causa: baixa vazão concentrando esgoto. Reservatório de Anta em 58% de volume útil.",
+ lat:-21.754,lng:-41.330,prec:"centroide",w:2,
+ loc:"Sistema de abastecimento — captação no Paraíba do Sul",mun:"Campos dos Goytacazes",reg:"Norte Fluminense",redec:"REDEC Norte",
+ src:"BandNews FM — 02/08/2024",url:"https://www.band.com.br/bandnews-fm/rio-de-janeiro/noticias/estiagem-causa-aparecimento-de-geosmina-no-norte-fluminense-202408020633"},
+
+{id:8,cat:"hidrico",per:"2023",d:"2024-09-16",dl:"16 set 2024",
+ t:"Imunana-Laranjal reduz produção em 10% — pior nível em 22 anos",
+ x:"Reservatório 13% mais baixo, o pior em 22 anos. Cerca de 2 milhões de pessoas em Niterói, São Gonçalo, Itaboraí e Maricá já sofriam redução de abastecimento.",
+ lat:-22.790,lng:-43.022,prec:"aprox",w:3,
+ loc:"ETA Laranjal / Sistema Imunana-Laranjal",mun:"São Gonçalo (atende Niterói, São Gonçalo, Itaboraí, Maricá)",reg:"Metropolitana — Leste Fluminense",redec:"REDEC Metropolitana II",
+ src:"Agência Brasil — 17/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/rio-prepara-plano-de-contingencia-para-enfrentar-crise-hidrica"},
+
+{id:9,cat:"hidrico",per:"2023",d:"2024-09-16",dl:"16 set 2024",
+ t:"Sistema Acari com captação reduzida em 30% — estiagem histórica",
+ x:"Represas Tinguá, Xerém, Rio d'Ouro, São Pedro e Mantiquira operando com apenas 70% da captação média dos últimos 8 anos — a pior estiagem em seis anos. Compensação por transferência adicional da ETA Guandu.",
+ lat:-22.585,lng:-43.415,prec:"aprox",w:3,
+ loc:"Represas do Sistema Acari — Serra do Tinguá",mun:"Nova Iguaçu / Duque de Caxias / Belford Roxo / Japeri / Queimados",reg:"Baixada Fluminense",redec:"REDEC Metropolitana I",
+ src:"Brasil de Fato — 16/09/2024",url:"https://www.brasildefato.com.br/2024/09/16/rio-cedae-reduz-em-10-captacao-de-agua-do-sistema-imunana-laranjal/"},
+
+{id:10,cat:"hidrico",per:"2023",d:"2024-09-16",dl:"16 set 2024",
+ t:"Mais de 11 milhões de pessoas sob risco de desabastecimento no ERJ",
+ x:"Sistemas Imunana-Laranjal, Acari, Mangaratiba e Macaé em alerta. Governo disponibilizou carros-pipa priorizando escolas, creches e hospitais.",
+ lat:-22.910,lng:-43.209,prec:"centroide",w:3,
+ loc:"Abrangência estadual — anúncio no Palácio Guanabara",mun:"Dezenas de municípios fluminenses",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Exame — 17/09/2024",url:"https://exame.com/brasil/falta-de-chuvas-pode-afetar-abastecimento-de-agua-de-mais-de-11-milhoes-de-pessoas-no-rj/"},
+
+{id:11,cat:"hidrico",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Sistema de abastecimento de Mangaratiba em alerta",
+ x:"Um dos quatro sistemas colocados em estágio de alerta pela Cedae em razão da estiagem prolongada.",
+ lat:-22.959,lng:-44.041,prec:"centroide",w:1,
+ loc:"Sistema de abastecimento municipal",mun:"Mangaratiba",reg:"Costa Verde",redec:"REDEC Costa Verde",
+ src:"Agência Brasil — 17/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/rio-prepara-plano-de-contingencia-para-enfrentar-crise-hidrica"},
+
+{id:12,cat:"hidrico",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Sistema de abastecimento de Macaé em alerta",
+ x:"Sistema colocado em estágio de alerta em razão da falta de chuvas no período.",
+ lat:-22.371,lng:-41.786,prec:"centroide",w:1,
+ loc:"Sistema de abastecimento municipal",mun:"Macaé",reg:"Norte Fluminense / Baixadas Litorâneas",redec:"REDEC Norte",
+ src:"Agência Brasil — 17/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/rio-prepara-plano-de-contingencia-para-enfrentar-crise-hidrica"},
+
+{id:13,cat:"hidrico",per:"2023",d:"2024-11-28",dl:"26–28 nov 2024",
+ t:"UERJ suspende atividades no campus Maracanã por falta de água",
+ x:"UFRJ e UERJ afetadas pelo desabastecimento na RMRJ. Abastecimento alternativo por caminhão-pipa priorizado para unidades de saúde.",
+ lat:-22.912,lng:-43.236,prec:"exata",w:2,
+ loc:"UERJ — Campus Maracanã",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 28/11/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-11/falta-dagua-no-rio-e-na-baixada-fluminense-vai-ate-o-fim-de-semana"},
+
+/* ---- EIXO I · CLIMA ---- */
+{id:14,cat:"clima",per:"2015",d:"2015-01-02",dl:"2 jan 2015",
+ t:"40,9 °C na estação Vila Militar — máxima histórica da estação",
+ x:"Recorde da estação automática INMET Rio de Janeiro–Vila Militar, que permaneceu como máxima histórica até janeiro de 2026 (40,8 °C). O verão 2014/15 já operava em patamar térmico extremo antes do pico do El Niño.",
+ lat:-22.861,lng:-43.411,prec:"exata",w:2,
+ loc:"Estação automática INMET Rio de Janeiro–Vila Militar",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"INMET — Temperaturas acima da média no ERJ",url:"https://portal.inmet.gov.br/noticias/temperaturas-acima-da-m%C3%A9dia-no-estado-do-rio-de-janeiro-em-janeiro-de-2026"},
+
+{id:15,cat:"clima",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"59,7 °C de sensação térmica em Guaratiba — recorde da série à época",
+ x:"Maior sensação térmica já medida pelo Sistema Alerta Rio desde o início da série, em 2014. Máximas reais superaram 40 °C.",
+ lat:-23.050,lng:-43.590,prec:"exata",w:3,
+ loc:"Estação Alerta Rio — Guaratiba",mun:"Rio de Janeiro — Zona Oeste",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 17/11/2023",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2023-11/rio-tem-calor-recorde-e-sensacao-termica-beira-os-60degc-nesta-sexta"},
+
+{id:16,cat:"clima",per:"2023",d:"2024-03-17",dl:"17 mar 2024",
+ t:"62,3 °C de sensação térmica — recorde absoluto da série do Alerta Rio",
+ x:"Registrado às 09h55 em Guaratiba. Indicador superou 55 °C em várias áreas da cidade, como Jardim Botânico (57,7 °C), com máximas reais de até 42 °C. Segundo dia consecutivo de recorde (60,1 °C em 16/03).",
+ lat:-23.050,lng:-43.590,prec:"exata",w:3,
+ loc:"Estação Alerta Rio — Guaratiba",mun:"Rio de Janeiro — Zona Oeste",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"CartaCapital — 17/03/2024",url:"https://www.cartacapital.com.br/sociedade/onda-de-calor-atinge-o-pais-e-rio-tem-sensacao-termica-de-623-oc/"},
+
+{id:17,cat:"clima",per:"2023",d:"2024-03-17",dl:"17 mar 2024",
+ t:"57,7 °C de sensação térmica no Jardim Botânico",
+ x:"Bairro arborizado da Zona Sul também ultrapassou os 55 °C no mesmo evento, demonstrando abrangência da onda de calor por toda a malha urbana.",
+ lat:-22.968,lng:-43.224,prec:"aprox",w:1,
+ loc:"Estação Alerta Rio — Jardim Botânico",mun:"Rio de Janeiro — Zona Sul",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"CartaCapital — 17/03/2024",url:"https://www.cartacapital.com.br/sociedade/onda-de-calor-atinge-o-pais-e-rio-tem-sensacao-termica-de-623-oc/"},
+
+{id:18,cat:"clima",per:"2023",d:"2023-12-31",dl:"balanço 2023",
+ t:"2023: ano mais quente da série brasileira e nove ondas de calor",
+ x:"Nove dos doze meses acima da média histórica; setembro com maior desvio desde 1961 (+1,6 °C sobre 1991/2020). O INMET atribuiu os nove episódios de onda de calor aos impactos do El Niño.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:3,
+ loc:"Abrangência nacional com reflexo estadual — centroide aproximado do ERJ",mun:"Todos os 92 municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"INMET — 2023 é o mais quente da história do Brasil",url:"https://portal.inmet.gov.br/noticias/ano-de-2023-%C3%A9-o-mais-quente-da-hist%C3%B3ria-do-brasil"},
+
+{id:19,cat:"clima",per:"2023",d:"2024-12-31",dl:"balanço 2024",
+ t:"2024 supera 2023 e assume o topo da série histórica",
+ x:"Média de 25,02 °C (+0,79 °C sobre 1991/2020) contra 24,92 °C (+0,69 °C) em 2023. O INMET registra que ambos os anos estavam sob influência de El Niño de intensidade forte a muito forte.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:2,
+ loc:"Abrangência nacional com reflexo estadual — centroide aproximado do ERJ",mun:"Todos os 92 municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"INMET — 2024 é o ano mais quente da série",url:"https://portal.inmet.gov.br/noticias/2024-%C3%A9-o-ano-mais-quente-da-s%C3%A9rie-hist%C3%B3rica-no-brasil"},
+
+/* ---- EIXO III · FOGO ---- */
+{id:20,cat:"fogo",per:"2015",d:"2015-12-31",dl:"ciclo 2014/2015",
+ t:"Ciclo 2014/2015 concentra 41,24% dos focos da série 1998–2015",
+ x:"Estudo publicado na Revista Brasileira de Meteorologia: os ciclos 2010/2011 (16,06%) e 2014/2015 (41,24%) somam 57,30% de toda a série de focos de calor na Mata Atlântica fluminense. Pico em agosto, setembro e outubro.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:3,
+ loc:"Remanescentes de Mata Atlântica — abrangência estadual",mun:"Todos os 92 municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Clemente, Oliveira Jr. & Louzada — Rev. Bras. Meteorologia 32(4)",url:"https://doi.org/10.1590/0102-7786324014"},
+
+{id:21,cat:"fogo",per:"2023",d:"2024-06-14",dl:"14–22 jun 2024",
+ t:"Incêndio no PARNA Itatiaia consome ao menos 300 hectares",
+ x:"Fogo em campo de altitude acima de 2.500 m, próximo ao Morro do Couto, extinto após oito dias. O Exército admitiu que começou durante atividade com 415 cadetes da AMAN. CBMERJ empregou ~100 militares, 20 viaturas, drones e duas aeronaves. MPF abriu procedimento após 20 representações.",
+ lat:-22.360,lng:-44.680,prec:"aprox",w:3,
+ loc:"Parte Alta do Parque Nacional do Itatiaia — Morro do Couto",mun:"Itatiaia / Resende (divisa com MG)",reg:"Médio Paraíba",redec:"REDEC Médio Paraíba",
+ src:"Agência Brasil — 23/06/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-06/apos-oito-dias-incendio-no-parque-nacional-do-itatiaia-e-extinto"},
+
+{id:22,cat:"fogo",per:"2023",d:"2024-09-12",dl:"12 set 2024",
+ t:"460 focos combatidos em um único dia — recorde do ano no ERJ",
+ x:"Acumulado de mais de 16 mil ocorrências atendidas pelo CBMERJ desde o início de 2024, volume 85% superior ao mesmo período de 2023.",
+ lat:-22.910,lng:-43.209,prec:"centroide",w:3,
+ loc:"Abrangência estadual — registro operacional CBMERJ",mun:"Estado do Rio de Janeiro",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Agência Brasil — 14/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/bombeiros-do-rio-combatem-460-focos-de-incendio-em-um-unico-dia"},
+
+{id:23,cat:"fogo",per:"2023",d:"2024-09-12",dl:"até 12 set 2024",
+ t:"Capital lidera ranking de ocorrências: 4.513 registros",
+ x:"Primeiro colocado no ranking municipal de ocorrências de incêndio florestal atendidas em 2024. Bombeiros atuaram inclusive no Parque Estadual da Pedra Branca, em encosta voltada para comunidades.",
+ lat:-22.940,lng:-43.450,prec:"aprox",w:3,
+ loc:"Parque Estadual da Pedra Branca e demais maciços",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 14/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/bombeiros-do-rio-combatem-460-focos-de-incendio-em-um-unico-dia"},
+
+{id:24,cat:"fogo",per:"2023",d:"2024-09-12",dl:"até 12 set 2024",
+ t:"São Gonçalo — 2º no ranking estadual com 569 ocorrências",
+ x:"Segundo município mais afetado por incêndios florestais no estado em 2024.",
+ lat:-22.827,lng:-43.054,prec:"centroide",w:2,
+ loc:"Sede municipal (centroide)",mun:"São Gonçalo",reg:"Metropolitana — Leste Fluminense",redec:"REDEC Metropolitana II",
+ src:"Agência Brasil — 14/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/bombeiros-do-rio-combatem-460-focos-de-incendio-em-um-unico-dia"},
+
+{id:25,cat:"fogo",per:"2023",d:"2024-09-12",dl:"até 12 set 2024",
+ t:"Duque de Caxias — 3º no ranking estadual com 561 ocorrências",
+ x:"Terceiro município mais afetado por incêndios florestais no estado em 2024.",
+ lat:-22.786,lng:-43.312,prec:"centroide",w:2,
+ loc:"Sede municipal (centroide)",mun:"Duque de Caxias",reg:"Baixada Fluminense",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 14/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/bombeiros-do-rio-combatem-460-focos-de-incendio-em-um-unico-dia"},
+
+{id:26,cat:"fogo",per:"2023",d:"2024-09-12",dl:"até 12 set 2024",
+ t:"Demais municípios do ranking: Maricá, Nova Iguaçu, Niterói, Araruama, Nova Friburgo, Campos e Volta Redonda",
+ x:"Compõem, junto com Rio, São Gonçalo e Duque de Caxias, o top-10 de ocorrências de incêndio florestal atendidas pelo CBMERJ em 2024. Ponto plotado em Nova Friburgo como representativo do agrupamento serrano.",
+ lat:-22.282,lng:-42.531,prec:"centroide",w:2,
+ loc:"Agrupamento de municípios do ranking — ponto em Nova Friburgo",mun:"Maricá, Nova Iguaçu, Niterói, Araruama, Nova Friburgo, Campos dos Goytacazes, Volta Redonda",reg:"Multirregional",redec:"REDEC Serrana e outras",
+ src:"Agência Brasil — 14/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/bombeiros-do-rio-combatem-460-focos-de-incendio-em-um-unico-dia"},
+
+{id:27,cat:"fogo",per:"2023",d:"2024-09-14",dl:"14 set 2024",
+ t:"Estado fecha as 40 unidades de conservação estaduais à visitação",
+ x:"Decisão tomada com mais de 270 focos de calor acumulados desde o início de setembro, sem prazo de reabertura, para concentrar o efetivo no combate.",
+ lat:-22.910,lng:-43.209,prec:"centroide",w:3,
+ loc:"Abrangência estadual — 40 UCs administradas pelo INEA/SEAS",mun:"Múltiplos municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:28,cat:"fogo",per:"2023",d:"2024-09-16",dl:"até 16 set 2024",
+ t:"APA do Rio Guandu é a UC recordista de focos de calor",
+ x:"Primeira colocada entre as oito unidades de conservação estaduais que registraram fogo em setembro de 2024, conforme monitoramento INPE.",
+ lat:-22.700,lng:-43.750,prec:"aprox",w:2,
+ loc:"Área de Proteção Ambiental do Rio Guandu",mun:"Seropédica / Japeri / Paracambi / Engenheiro Paulo de Frontin",reg:"Metropolitana / Centro-Sul",redec:"REDEC Metropolitana I",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:29,cat:"fogo",per:"2023",d:"2024-09-16",dl:"até 16 set 2024",
+ t:"RVS do Médio Paraíba — 2ª UC com mais focos registrados",
+ x:"Segunda colocada no monitoramento de focos em unidades de conservação estaduais em setembro de 2024.",
+ lat:-22.400,lng:-44.100,prec:"aprox",w:1,
+ loc:"Refúgio de Vida Silvestre do Médio Paraíba",mun:"Barra Mansa / Volta Redonda / Pinheiral",reg:"Médio Paraíba",redec:"REDEC Médio Paraíba",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:30,cat:"fogo",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Fogo no Parque Estadual da Serra da Concórdia",
+ x:"Uma das três UCs estaduais de categoria parque com focos flagrados pelo monitoramento INPE em setembro de 2024.",
+ lat:-22.350,lng:-43.750,prec:"aprox",w:1,
+ loc:"Parque Estadual da Serra da Concórdia",mun:"Valença / Barra do Piraí",reg:"Médio Paraíba / Centro-Sul",redec:"REDEC Médio Paraíba",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:31,cat:"fogo",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Fogo no Parque Estadual Cunhambebe",
+ x:"UC atingida por focos no período crítico de setembro de 2024.",
+ lat:-22.850,lng:-44.200,prec:"aprox",w:1,
+ loc:"Parque Estadual Cunhambebe",mun:"Angra dos Reis / Mangaratiba / Rio Claro / Itaguaí",reg:"Costa Verde",redec:"REDEC Costa Verde",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:32,cat:"fogo",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Fogo no Parque Estadual da Costa do Sol",
+ x:"UC atingida por focos no período crítico de setembro de 2024.",
+ lat:-22.750,lng:-42.050,prec:"aprox",w:1,
+ loc:"Parque Estadual da Costa do Sol",mun:"Armação dos Búzios / Cabo Frio / Arraial do Cabo / Saquarema / Araruama",reg:"Baixadas Litorâneas",redec:"REDEC Baixadas Litorâneas",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:33,cat:"fogo",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Focos no entorno do Parque Estadual do Desengano",
+ x:"Registro de fogo na zona de amortecimento da maior UC de proteção integral do estado.",
+ lat:-21.900,lng:-41.900,prec:"aprox",w:1,
+ loc:"Entorno do Parque Estadual do Desengano",mun:"Santa Maria Madalena / São Fidélis / Campos dos Goytacazes",reg:"Norte / Serrana",redec:"REDEC Norte",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:34,cat:"fogo",per:"2023",d:"2024-09-16",dl:"set 2024",
+ t:"Focos no entorno da APA Macaé de Cima",
+ x:"Registro de fogo na zona de amortecimento da APA, na região serrana.",
+ lat:-22.380,lng:-42.300,prec:"aprox",w:1,
+ loc:"Entorno da APA Macaé de Cima",mun:"Nova Friburgo / Casimiro de Abreu",reg:"Serrana",redec:"REDEC Serrana",
+ src:"((o))eco — 16/09/2024",url:"https://oeco.org.br/noticias/parques-estaduais-do-rj-fecham-as-portas-para-turismo-devido-aos-incendios/"},
+
+{id:35,cat:"fogo",per:"2023",d:"2024-09-14",dl:"14–15 set 2024",
+ t:"Incêndio no PARNA Serra dos Órgãos em áreas de difícil acesso",
+ x:"Operação conjunta de CBMERJ, brigadistas do parque, IBAMA e do PARNA Tijuca. Fumaça registrada por drones. Abrange Guapimirim, Magé, Petrópolis e Teresópolis.",
+ lat:-22.460,lng:-43.030,prec:"aprox",w:3,
+ loc:"Parque Nacional da Serra dos Órgãos (PARNASO)",mun:"Guapimirim / Magé / Petrópolis / Teresópolis",reg:"Serrana",redec:"REDEC Serrana",
+ src:"Agência Brasil — 15/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/uniao-de-esforcos-busca-conter-incendio-na-serra-dos-orgaos-no-rio"},
+
+{id:36,cat:"fogo",per:"2023",d:"2024-09-14",dl:"até 14 set 2024",
+ t:"960 focos por satélite — maior número em um ano desde 2014",
+ x:"Somente em setembro foram 255 focos até 14/09, o maior número para o mês desde 2011 (504). O ano de 2014 registrara 1.283 focos.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:2,
+ loc:"Abrangência estadual — detecção por satélite INPE",mun:"Estado do Rio de Janeiro",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Agência Brasil — 15/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/uniao-de-esforcos-busca-conter-incendio-na-serra-dos-orgaos-no-rio"},
+
+{id:37,cat:"fogo",per:"2023",d:"2024-09-12",dl:"12 set 2024",
+ t:"Governo cria gabinete de crise para combate a incêndios florestais",
+ x:"Anúncio durante a posse do novo secretário de Defesa Civil. R$ 1 bilhão investidos no CBMERJ em 2024, dos quais R$ 115 milhões diretamente no reforço operacional de combate a incêndios florestais.",
+ lat:-22.906,lng:-43.180,prec:"aprox",w:2,
+ loc:"Quartel Central do CBMERJ — Praça da República",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 13/09/2024",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2024-09/rio-cria-gabinete-de-crise-para-combater-incendios-florestais"},
+
+/* ---- EIXO IV · SAÚDE ---- */
+{id:38,cat:"saude",per:"2015",d:"2016-02-01",dl:"2015–2016",
+ t:"El Niño 2015 criou condições ótimas para transmissão do Zika na América do Sul",
+ x:"Modelagem publicada na PNAS indica que as condições de temperatura ligadas ao El Niño de 2015 foram excepcionalmente propícias à transmissão vetorial do ZIKV. Para a América do Sul, o risco em 2015 foi o mais alto de todo o período 1950–2015.",
+ lat:-22.875,lng:-43.245,prec:"aprox",w:3,
+ loc:"Cenário de tríplice epidemia — dengue, zika e chikungunya",mun:"Município do Rio de Janeiro (160 bairros analisados) e demais do ERJ",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Caminade et al. — PNAS 114(1):119-124",url:"https://www.pnas.org/doi/10.1073/pnas.1614303114"},
+
+{id:39,cat:"saude",per:"2015",d:"2016-06-30",dl:"2010–2019",
+ t:"Clusters espaço-temporais de arboviroses nos municípios do ERJ",
+ x:"Estudo Fiocruz/SES-RJ identificou clusters de dengue, chikungunya e zika no estado, cobrindo a janela 2015–2016 com sobreposição espacial e temporal dos três vírus.",
+ lat:-22.500,lng:-43.000,prec:"centroide",w:2,
+ loc:"Análise por município de residência",mun:"Municípios do Estado do Rio de Janeiro",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Câmara et al. — PMC10384805",url:"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10384805/"},
+
+{id:40,cat:"saude",per:"2023",d:"2023-11-17",dl:"17 nov 2023",
+ t:"Óbito por exaustão térmica no Estádio Nilton Santos",
+ x:"Laudo de necropsia concluiu que Ana Clara Benevides, 23 anos, morreu de exaustão térmica. Mais de mil desmaios por calor registrados pelo CBMERJ no evento. Dezenas de presentes nos dias 17 e 18 sofreram queimaduras de até 2º grau em razão das chapas metálicas que cobriam o campo.",
+ lat:-22.8933,lng:-43.2923,prec:"exata",w:3,
+ loc:"Estádio Olímpico Nilton Santos (Engenhão) — Engenho de Dentro",mun:"Rio de Janeiro — Zona Norte",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Metrópoles — laudo de exaustão térmica",url:"https://www.metropoles.com/brasil/laudo-aponta-que-fa-de-taylor-swift-morreu-de-exaustao-termica-no-rio"},
+
+{id:41,cat:"saude",per:"2023",d:"2024-12-31",dl:"ano de 2024",
+ t:"Epidemia de dengue: 302.316 casos prováveis e 232 óbitos no ERJ",
+ x:"Também 9.703 internações. Comparativo: 51.479 casos prováveis e 32 óbitos em todo o ano de 2023. Capacitação de profissionais realizada nos 92 municípios do estado.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:3,
+ loc:"Abrangência estadual — Painel Monitora / SES-RJ",mun:"Todos os 92 municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Agência Brasil — 15/01/2025",url:"https://agenciabrasil.ebc.com.br/saude/noticia/2025-01/estado-do-rio-tem-810-casos-de-dengue-nas-primeiras-semanas-do-ano"},
+
+{id:42,cat:"saude",per:"2023",d:"2024-02-12",dl:"12 fev 2024",
+ t:"Casos de dengue no ERJ sobem 56% em uma semana",
+ x:"De 25.136 casos (05/02) para 39.311 (12/02), com três óbitos. Nas quatro primeiras semanas de 2024 foram 17.437 casos, contra 1.441 no mesmo período de 2023.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:3,
+ loc:"Abrangência estadual — Painel Monitora / SES-RJ",mun:"Todos os 92 municípios",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Agência Brasil — 13/02/2024",url:"https://agenciabrasil.ebc.com.br/saude/noticia/2024-02/casos-de-dengue-no-estado-do-rio-aumentam-56-em-uma-semana"},
+
+{id:43,cat:"saude",per:"2023",d:"2024-12-31",dl:"ano de 2024",
+ t:"Capital registra maior epidemia de dengue em dez anos: 111 mil casos",
+ x:"Incidência de cerca de 1.756 casos por 100 mil habitantes e 21 óbitos no município do Rio de Janeiro. Áreas de maior incidência inicial: Campo Grande e Guaratiba, na Zona Oeste.",
+ lat:-22.903,lng:-43.209,prec:"centroide",w:3,
+ loc:"Município do Rio de Janeiro",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"CNN Brasil — 07/01/2025",url:"https://www.cnnbrasil.com.br/nacional/sudeste/rj/rio-tem-maior-epidemia-de-dengue-dos-ultimos-10-anos-aponta-prefeitura/"},
+
+{id:44,cat:"saude",per:"2023",d:"2025-02-14",dl:"estudo 2012–2024",
+ t:"Métrica AEC: exposição de 91,2 °C·h dobra o risco de morte em idosos",
+ x:"Pesquisa ENSP/Fiocruz e Centro de Inteligência Epidemiológica da SMS-Rio analisou 466 mil mortes naturais (2012–2024). AEC de 64 °C·h eleva em 50% a mortalidade por causas naturais em idosos. A onda de calor de nov/2023 aparece associada a mortes diárias muito acima do esperado.",
+ lat:-22.911,lng:-43.208,prec:"aprox",w:3,
+ loc:"Secretaria Municipal de Saúde — Centro de Inteligência Epidemiológica",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Fiocruz — calor extremo e mortalidade no Rio",url:"https://agencia.fiocruz.br/pesquisa-relaciona-calor-extremo-mortalidade-no-rio-de-janeiro"},
+
+{id:45,cat:"saude",per:"2023",d:"2024-06-28",dl:"28 jun 2024",
+ t:"Decreto Rio 54.740 institui os Níveis de Calor NC1 a NC5",
+ x:"Cria o Comitê de Desenvolvimento de Protocolos para Enfrentamento de Calor Extremo (COR + SMS + SMAC). No nível Calor 4 prevê abertura de 58 pontos de resfriamento, paradas de hidratação e preparação da rede de saúde; no Calor 5, possível interrupção de atividades de risco.",
+ lat:-22.911,lng:-43.208,prec:"aprox",w:2,
+ loc:"Prefeitura do Rio de Janeiro — Cidade Nova",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Protocolo de Enfrentamento ao Calor Extremo (PDF)",url:"https://saude.prefeitura.rio/wp-content/uploads/sites/47/2024/10/Livro_PlanoContingenciaEnfrentamentoCalorExtremo_PDFDigital_20241024.pdf"},
+
+/* ---- EIXO V · AGRO ---- */
+{id:46,cat:"agro",per:"2023",d:"2024-08-02",dl:"2024",
+ t:"Cinturão cafeeiro do Noroeste sob pressão hídrica",
+ x:"Porciúncula e Varre-Sai concentram mais de 80% da produção estadual de café, com cerca de 2.400 produtores. Região identificada pela Embrapa como de baixo dinamismo, descapitalização e degradação de terras — alta vulnerabilidade a estiagem.",
+ lat:-20.963,lng:-42.043,prec:"centroide",w:2,
+ loc:"Polo cafeeiro do Noroeste Fluminense",mun:"Porciúncula / Varre-Sai",reg:"Noroeste Fluminense",redec:"REDEC Noroeste",
+ src:"Embrapa — Um olhar sobre a agropecuária do ERJ (PDF)",url:"https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1171073/1/Um-olhar-sobre-a-agropecuaria-do-estado-do-Rio-de-Janeiro-2024.pdf"},
+
+{id:47,cat:"agro",per:"2023",d:"2024-08-02",dl:"2024",
+ t:"Cinturão verde serrano — olericultura de abastecimento estadual",
+ x:"Região Serrana é a 5ª maior microrregião fornecedora de alface do país, com Teresópolis em 6º lugar nacional. Nova Friburgo é 8ª em tomate, com Sumidouro como principal produtor estadual. Concentra o abastecimento de hortaliças do ERJ.",
+ lat:-22.412,lng:-42.966,prec:"centroide",w:2,
+ loc:"Cinturão verde da Região Serrana",mun:"Teresópolis / Nova Friburgo / Sumidouro",reg:"Serrana",redec:"REDEC Serrana",
+ src:"Embrapa — Um olhar sobre a agropecuária do ERJ (PDF)",url:"https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1171073/1/Um-olhar-sobre-a-agropecuaria-do-estado-do-Rio-de-Janeiro-2024.pdf"},
+
+{id:48,cat:"agro",per:"2023",d:"2024-04-22",dl:"referência 2017",
+ t:"⚠ Parâmetro de calibração — estiagem de 2017 (evento NÃO-El Niño)",
+ x:"A estiagem de 2017 gerou R$ 70 milhões de prejuízo no Norte e Noroeste Fluminense e a perda de 20 mil cabeças de gado. Serve como ordem de grandeza do que uma estiagem severa produz nessas regiões, mas NÃO deve ser apresentada como impacto de El Niño — 2017 foi ano neutro / La Niña fraca.",
+ lat:-21.200,lng:-41.600,prec:"centroide",w:2,
+ loc:"Norte e Noroeste Fluminense — centroide aproximado",mun:"Municípios do Norte e Noroeste",reg:"Norte / Noroeste Fluminense",redec:"REDEC Norte e REDEC Noroeste",
+ src:"Diário do Rio — degradação e estiagem no Norte/Noroeste",url:"https://diariodorio.com/degradacao-da-mata-atlantica-pela-agricultura-chega-a-93-em-areas-do-norte-e-noroeste-do-estado-do-rio/"},
+
+/* ---- EIXO VI · ENERGIA ---- */
+{id:49,cat:"energia",per:"2023",d:"2023-11-13",dl:"13 nov 2023",
+ t:"SIN ultrapassa 100 mil MW pela primeira vez na história — 100.955 MW",
+ x:"Registrado às 14h40. Atendimento por 61.647 MW hidráulica (61,1%), 10.628 MW térmica (10,5%), 9.276 MW eólica (9,2%), 8.506 MW solar centralizada (8,4%) e 10.898 MW de MMGD (10,8%). Razão apontada pelo ONS: elevação significativa de temperatura.",
+ lat:-22.906,lng:-43.182,prec:"centroide",w:3,
+ loc:"Sistema Interligado Nacional — reflexo no subsistema Sudeste/Centro-Oeste",mun:"Abrangência nacional com impacto no ERJ",reg:"Nacional",redec:"Todas as 11 REDECs",
+ src:"Exame — 14/11/2023",url:"https://exame.com/brasil/onda-de-calor-consumo-de-energia-no-brasil-bate-recorde/"},
+
+{id:50,cat:"energia",per:"2023",d:"2023-11-14",dl:"14 nov 2023",
+ t:"Segundo recorde consecutivo e acionamento de todas as térmicas fósseis",
+ x:"Demanda de 101.437 MW às 14h24. Mesmo com reservatórios cheios, o ONS despachou termelétricas: todas as usinas a gás fóssil e a planta a carvão mineral da Eneva, desligadas desde 2021, foram acionadas.",
+ lat:-22.906,lng:-43.182,prec:"centroide",w:2,
+ loc:"Sistema Interligado Nacional",mun:"Abrangência nacional com impacto no ERJ",reg:"Nacional",redec:"Todas as 11 REDECs",
+ src:"ClimaInfo — 16/11/2023",url:"https://climainfo.org.br/2023/11/16/brasil-bate-sucessivos-recordes-de-consumo-de-eletricidade-por-causa-do-calor-extremo/"},
+
+{id:51,cat:"energia",per:"2023",d:"2024-03-15",dl:"15 mar 2024",
+ t:"Novo recorde do SIN: 102.478 MW de pico e 91.338 MWmed de carga média",
+ x:"Registrado às 14h37. O ONS registrou que desde novembro de 2023 o SIN vinha acumulando sucessivos recordes de demanda instantânea em função das ondas de calor. Recordes intermediários: 101.475 MW (14/11/2023) e 101.860 MW (07/02/2024).",
+ lat:-22.906,lng:-43.182,prec:"centroide",w:3,
+ loc:"Sistema Interligado Nacional",mun:"Abrangência nacional com impacto no ERJ",reg:"Nacional",redec:"Todas as 11 REDECs",
+ src:"CNN Brasil — 17/03/2024",url:"https://www.cnnbrasil.com.br/economia/macroeconomia/sistema-de-energia-registra-novo-recorde-de-consumo-em-um-mes/"},
+
+{id:52,cat:"energia",per:"2023",d:"2023-11-16",dl:"15–18 nov 2023",
+ t:"Apagões atingem a Rocinha e parte da Zona Sul durante a onda de calor",
+ x:"Para alguns imóveis a falta de energia já durava uma semana; famílias fecharam avenidas em protesto. O ONS classificou as ocorrências como isoladas e descartou relação com a alta demanda.",
+ lat:-22.988,lng:-43.245,prec:"aprox",w:3,
+ loc:"Rocinha e bairros da Zona Sul",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Poder360 — 18/11/2023",url:"https://www.poder360.com.br/energia/novos-apagoes-em-sp-e-rj-foram-fatos-isolados-diz-ons/"},
+
+{id:53,cat:"energia",per:"2023",d:"2024-08-30",dl:"set–out 2024",
+ t:"Bandeira vermelha patamar 2 acionada pela 1ª vez em 3 anos",
+ x:"Motivo: previsão de chuvas abaixo da média com expectativa de afluência aos reservatórios cerca de 50% abaixo da média. Acréscimo de R$ 7,877 a cada 100 kWh. Manteve-se em outubro e retornou à amarela em novembro.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:2,
+ loc:"Repasse tarifário nacional — impacto sobre consumidores fluminenses",mun:"Todos os 92 municípios",reg:"Nacional / Estadual",redec:"Todas as 11 REDECs",
+ src:"ANEEL — bandeira vermelha 2 em setembro/2024",url:"https://www.gov.br/aneel/pt-br/assuntos/noticias/2024/bandeira-tarifaria-de-setembro-e-vermelha-patamar-2"},
+
+/* ---- EIXO VII · SOCIAL ---- */
+{id:54,cat:"social",per:"2023",d:"2023-11-17",dl:"nov 2023",
+ t:"Rocinha: moradores buscam hidratação em cano d'água durante o calor recorde",
+ x:"Sensação térmica de até 59,3 °C. Casas baixas, de pequenas janelas e telhados metálicos foram apontadas como inadequadas à condição de muito calor. Relatos de crianças e idosos adoecidos e de perda de alimentos por geladeiras inutilizadas.",
+ lat:-22.988,lng:-43.245,prec:"aprox",w:3,
+ loc:"Comunidade da Rocinha",mun:"Rio de Janeiro — Zona Sul",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"CartaCapital — 18/11/2023",url:"https://www.cartacapital.com.br/sociedade/sem-energia-eletrica-maior-favela-do-rio-sofre-com-onda-de-calor/"},
+
+{id:55,cat:"social",per:"2023",d:"2024-01-18",dl:"verão 2023/2024",
+ t:"15 localidades da Rocinha ficam 17 dias sem energia elétrica",
+ x:"Segundo técnicos da Light, a causa foi o superaquecimento de cabos elétricos por conta do calor. Prejuízos com alimentos estragados e eletrodomésticos queimados.",
+ lat:-22.988,lng:-43.245,prec:"aprox",w:3,
+ loc:"15 localidades da Rocinha",mun:"Rio de Janeiro — Zona Sul",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Fala Roça — insegurança energética na Rocinha",url:"https://falaroca.com/inseguranca-energetica-por-que-falta-tanta-luz-na-rocinha/"},
+
+{id:56,cat:"social",per:"2023",d:"2023-11-16",dl:"nov 2023",
+ t:"Complexo da Maré: piscinas plásticas e chuveirões improvisados nas ruas",
+ x:"Resposta comunitária improvisada em meio à sensação térmica sufocante, simultânea a falta de energia e a operação policial que suspendeu aulas por dois dias.",
+ lat:-22.855,lng:-43.245,prec:"aprox",w:3,
+ loc:"Conjunto de Favelas da Maré",mun:"Rio de Janeiro — Zona Norte",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Agência Brasil — 17/11/2023",url:"https://agenciabrasil.ebc.com.br/geral/noticia/2023-11/rio-tem-calor-recorde-e-sensacao-termica-beira-os-60degc-nesta-sexta"},
+
+{id:57,cat:"social",per:"2023",d:"2023-11-16",dl:"nov 2023",
+ t:"Complexo do Alemão: perda de alimentos e mal-estar por dias sem luz",
+ x:"Registro de dias e até semanas sem energia elétrica durante a onda de calor, com perda de alimentos e adoecimento de moradores.",
+ lat:-22.862,lng:-43.276,prec:"aprox",w:2,
+ loc:"Complexo do Alemão",mun:"Rio de Janeiro — Zona Norte",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Localiza Mídia — 17/11/2023",url:"https://localizamidia.substack.com/p/lm-05-favelas-enfrentam-onda-de-calor"},
+
+{id:58,cat:"social",per:"2023",d:"2025-02-16",dl:"protocolo vigente",
+ t:"Grupos prioritários no protocolo de calor extremo",
+ x:"Trabalhadores ao ar livre, população em situação de rua, migrantes, refugiados e comunidades rurais e indígenas identificados como mais suscetíveis e capazes de sobrecarregar os serviços de saúde. Nível Calor 4 prevê 58 pontos de resfriamento.",
+ lat:-22.911,lng:-43.208,prec:"aprox",w:2,
+ loc:"Rede municipal de proteção — 58 pontos de resfriamento",mun:"Rio de Janeiro",reg:"Metropolitana",redec:"REDEC Metropolitana I",
+ src:"Prefeitura do Rio — medidas para calor extremo",url:"https://prefeitura.rio/noticias/prefeitura-do-rio-anuncia-medidas-para-proximos-dias-de-previsao-de-calor-extremo/"},
+
+/* ===== ACRÉSCIMOS APÓS CONFRONTO COM OUTRAS COMPILAÇÕES (verificados) ===== */
+
+{id:59,cat:"saude",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"1.392 óbitos em excesso na onda de calor de novembro de 2023",
+ x:"Estudo do Centro de Informações Estratégicas em Saúde da SES-RJ, publicado na Rev Panam Salud Publica. Método Excess Heat Factor (EHF). Sobrerrepresentação de idosos e mulheres, com número significativo de óbitos em domicílio. Excesso em categorias atípicas: sistema nervoso, transtornos mentais e doenças geniturinárias.",
+ lat:-22.911,lng:-43.208,prec:"aprox",w:3,
+ loc:"Centro de Informações Estratégicas em Saúde — SES-RJ",mun:"Estado do Rio de Janeiro",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Fernandez Medina et al. — RPSP 49:e76 (2025)",url:"https://doi.org/10.26633/RPSP.2025.76"},
+
+{id:60,cat:"saude",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"633 óbitos no dia de pico — 143 atribuíveis diretamente ao calor",
+ x:"Contra média anual de ~400/dia. Mortalidade de idosos quase dobrou; crianças <5 anos praticamente não afetadas. Proporção feminina subiu a 51,42%. Temperatura de mortalidade mínima (MMT) = 27,6 °C; com TX médio de 39,4 °C o risco relativo foi 1,45. Um em cada três óbitos por calor no pico é atribuível à mudança climática.",
+ lat:-22.250,lng:-42.500,prec:"centroide",w:3,
+ loc:"Estado do Rio de Janeiro — dados SIM/SES-RJ e 5 estações INMET",mun:"Estado do Rio de Janeiro",reg:"Estadual",redec:"Todas as 11 REDECs",
+ src:"Collazo et al. — NHESS 25:3221-3238 (2025)",url:"https://doi.org/10.5194/nhess-25-3221-2025"},
+
+{id:61,cat:"clima",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"Itaperuna: onde o sinal do El Niño é mais forte no estado",
+ x:"Estação com maior resposta à mudança climática do ERJ — aquece 2,5× mais rápido que a média global. Sob El Niño, a probabilidade de um evento como 2023 sobe de 3,2% (clima atual) para ~40% em clima futuro: aumento de 12×. Período de retorno hoje: 31,6 anos sob El Niño.",
+ lat:-21.205,lng:-41.888,prec:"exata",w:3,
+ loc:"Estação meteorológica INMET Itaperuna",mun:"Itaperuna",reg:"Noroeste Fluminense",redec:"REDEC Noroeste",
+ src:"Collazo et al. — NHESS 25:3221-3238 (2025)",url:"https://doi.org/10.5194/nhess-25-3221-2025"},
+
+{id:62,cat:"clima",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"Campos: forte sinal ENOS, mas sem tendência de aquecimento",
+ x:"Única das cinco estações analisadas SEM tendência significativa de alta em TXx. Ao mesmo tempo, é onde a contribuição do ENOS é mais relevante: o evento de 2023 teria sido 1,1 °C menos intenso sob La Niña forte. Período de retorno ~28 anos sob El Niño forte, contra mais de um milênio sob La Niña forte.",
+ lat:-21.750,lng:-41.326,prec:"exata",w:3,
+ loc:"Estação meteorológica INMET Campos dos Goytacazes",mun:"Campos dos Goytacazes",reg:"Norte Fluminense",redec:"REDEC Norte",
+ src:"Collazo et al. — NHESS 25:3221-3238 (2025)",url:"https://doi.org/10.5194/nhess-25-3221-2025"},
+
+{id:63,cat:"clima",per:"2023",d:"2023-11-18",dl:"18 nov 2023",
+ t:"Resende e Alto da Boa Vista: sinal do El Niño estatisticamente irrelevante",
+ x:"Nas estações oeste e central do estado (Resende, Alto da Boa Vista, Cordeiro) não há correlação significativa entre TXx e índices ENOS. O motor do extremo é a mudança climática: eventos como 2023 seriam ~2,2 °C mais frios em clima pré-industrial, quando seriam praticamente impossíveis. Ponto plotado em Resende.",
+ lat:-22.468,lng:-44.446,prec:"exata",w:2,
+ loc:"Estação meteorológica INMET Resende",mun:"Resende",reg:"Médio Paraíba",redec:"REDEC Médio Paraíba",
+ src:"Collazo et al. — NHESS 25:3221-3238 (2025)",url:"https://doi.org/10.5194/nhess-25-3221-2025"},
+
+{id:64,cat:"clima",per:"2015",d:"2015-10-16",dl:"16 out 2015",
+ t:"Pico térmico do ciclo 2015/16 — 0,6 °C abaixo do recorde de 2023",
+ x:"A média espacial de temperatura máxima nas cinco estações analisadas em 16/10/2015 ficou 0,6 °C abaixo da registrada em 18/11/2023. Na estação de Cordeiro, o recorde estabelecido em 2015 só foi superado em 2023 por 0,1 °C — o evento de 2015/16 chegou muito perto do patamar de 2023 na região central do estado.",
+ lat:-22.029,lng:-42.361,prec:"exata",w:2,
+ loc:"Estação meteorológica INMET Cordeiro",mun:"Cordeiro",reg:"Serrana / Centro-Norte Fluminense",redec:"REDEC Serrana",
+ src:"Collazo et al. — NHESS 25:3221-3238 (2025)",url:"https://doi.org/10.5194/nhess-25-3221-2025"},
+
+{id:65,cat:"fogo",per:"2015",d:"2015-12-31",dl:"ciclo 2014/2015",
+ t:"Centro-Sul Fluminense e Médio Paraíba lideram os focos da série",
+ x:"Detalhe espacial do mesmo estudo que identificou o ciclo 2014/2015 como responsável por 41,24% da série: as regiões de governo Centro-Sul Fluminense e Médio Paraíba concentraram os maiores registros de focos de calor na Mata Atlântica fluminense.",
+ lat:-22.310,lng:-43.700,prec:"centroide",w:2,
+ loc:"Regiões de governo Centro-Sul Fluminense e Médio Paraíba",mun:"Municípios do Centro-Sul e Médio Paraíba",reg:"Centro-Sul Fluminense / Médio Paraíba",redec:"REDEC Centro-Sul e REDEC Médio Paraíba",
+ src:"Clemente, Oliveira Jr. & Louzada — Rev. Bras. Meteorologia 32(4)",url:"https://doi.org/10.1590/0102-7786324014"}
+];
+
+/* ============ KPIs ============ */
+const KPI = [
+ {p:"2023",k:"k-cli",tag:"SENSAÇÃO TÉRMICA MÁXIMA",val:"62,3",unit:"°C",yr:"17 MAR 2024",desc:"Recorde absoluto da série do Sistema Alerta Rio, iniciada em 2014 — estação de Guaratiba"},
+ {p:"2015",k:"k-hid",tag:"VOLUME ÚTIL — PARAÍBA DO SUL",val:"0,33",unit:"%",yr:"1º FEV 2015",desc:"Menor valor de todo o histórico do reservatório equivalente; Paraibuna e Santa Branca em volume morto"},
+ {p:"2023",k:"k-hid",tag:"POPULAÇÃO SOB RISCO HÍDRICO",val:"11",unit:"milhões",yr:"SET 2024",desc:"Pessoas em dezenas de cidades fluminenses com fornecimento sob risco pela estiagem"},
+ {p:"2023",k:"k-fogo",tag:"OCORRÊNCIAS CBMERJ EM 2024",val:"16.500",unit:"+",yr:"ATÉ 14 SET",desc:"Incêndios florestais atendidos — volume 85% superior ao mesmo período de 2023"},
+ {p:"2023",k:"k-fogo",tag:"UCs ESTADUAIS FECHADAS",val:"40",unit:"",yr:"14 SET 2024",desc:"Totalidade das unidades de conservação estaduais fechadas à visitação, sem prazo de reabertura"},
+ {p:"2015",k:"k-fogo",tag:"FOCOS DO CICLO 2014/2015",val:"41,24",unit:"%",yr:"1998–2015",desc:"Fração de toda a série de focos na Mata Atlântica fluminense concentrada em um único ciclo"},
+ {p:"2023",k:"k-sau",tag:"DENGUE — CASOS PROVÁVEIS NO ERJ",val:"302.316",unit:"",yr:"ANO DE 2024",desc:"Com 9.703 internações e 232 óbitos; contra 51.479 casos e 32 óbitos em todo o ano de 2023"},
+ {p:"2023",k:"k-ene",tag:"PICO DE DEMANDA DO SIN",val:"102.478",unit:"MW",yr:"15 MAR 2024",desc:"Recorde histórico; primeira ultrapassagem dos 100 mil MW ocorrera em 13/11/2023"},
+ {p:"2023",k:"k-soc",tag:"DIAS SEM LUZ NA ROCINHA",val:"17",unit:"dias",yr:"VERÃO 2023/24",desc:"Em 15 localidades; causa apontada foi superaquecimento de cabos elétricos pelo calor"},
+ {p:"2015",k:"k-sau",tag:"RISCO DE TRANSMISSÃO DO ZIKV",val:"Máx.",unit:"1950–2015",yr:"EL NIÑO 2015",desc:"O maior de toda a série para a América do Sul, segundo modelagem publicada na PNAS"},
+ {p:"2023",k:"k-sau",tag:"ÓBITOS EM EXCESSO — ONDA DE CALOR",val:"1.392",unit:"",yr:"NOV 2023",desc:"Excesso estimado pelo método EHF em estudo do Centro de Informações Estratégicas em Saúde da SES-RJ"},
+ {p:"2023",k:"k-sau",tag:"ÓBITOS NO DIA DE PICO",val:"633",unit:"",yr:"18 NOV 2023",desc:"Contra ~400/dia na média anual; 143 atribuíveis diretamente ao calor (22,63%)"},
+ {p:"2023",k:"k-cli",tag:"ATRIBUÍVEL À MUDANÇA CLIMÁTICA",val:"1 em 3",unit:"óbitos",yr:"PICO NOV 2023",desc:"Fração dos óbitos por calor no pico do evento atribuível à mudança climática, não ao El Niño"}
+];
+
+/* ============ MAPA ============ */
+const SE_BOUNDS = L.latLngBounds([-25.40,-51.20],[-14.10,-38.60]);
+const RJ_BOUNDS = L.latLngBounds([-23.45,-44.95],[-20.70,-40.85]);
+
+const map = L.map('map',{
+  center:[-22.30,-43.20], zoom:8, minZoom:6, maxZoom:16,
+  maxBounds: SE_BOUNDS.pad(0.12), maxBoundsViscosity:.75, zoomControl:false
+});
+L.control.zoom({position:'topleft'}).addTo(map);
+
+const bases = {
+  "Mapa": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {maxZoom:19, attribution:'© OpenStreetMap'}),
+  "Satélite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:18, attribution:'Esri, Maxar, Earthstar Geographics'}),
+  "Topografia": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    {maxZoom:17, attribution:'© OpenTopoMap (CC-BY-SA) · © OpenStreetMap'})
+};
+bases["Mapa"].addTo(map);
+L.control.layers(bases,null,{position:'topright',collapsed:false}).addTo(map);
+
+/* Moldura de ênfase no ERJ */
+L.rectangle(RJ_BOUNDS,{color:'#FF6E1F',weight:1.6,dashArray:'7 5',fill:false,interactive:false}).addTo(map);
+
+/* Escala */
+L.control.scale({position:'bottomleft',imperial:false}).addTo(map);
+
+/* Legenda */
+const legend = L.control({position:'bottomright'});
+legend.onAdd = function(){
+  const d = L.DomUtil.create('div','legend');
+  let h = '<div class="lt">LEGENDA — EIXOS</div>';
+  for(const k in CAT) h += `<div class="li"><span class="sw" style="background:${CAT[k].c}"></span>${CAT[k].n}</div>`;
+  h += '<div class="div"></div><div class="lt">RELEVÂNCIA</div>';
+  h += '<div class="sz"><span class="r-lg"></span>Alta · marco do evento</div>';
+  h += '<div class="sz"><span class="r-sm"></span>Complementar</div>';
+  h += '<div class="div"></div><div class="sz" style="color:#a3510f">Moldura tracejada · recorte ERJ</div>';
+  d.innerHTML = h;
+  L.DomEvent.disableClickPropagation(d);
+  return d;
+};
+legend.addTo(map);
+
+/* ============ ESTADO ============ */
+const groups = {};
+const marks = {};
+let period = "all";
+const active = new Set(Object.keys(CAT));
+for(const k in CAT) groups[k] = L.layerGroup().addTo(map);
+
+const PREC = {exata:"EXATA", aprox:"APROXIMADA", centroide:"CENTROIDE"};
+const PRECX = {
+  exata:"Equipamento, estação ou endereço identificado",
+  aprox:"Bairro, comunidade, UC ou sistema de abastecimento",
+  centroide:"Sede municipal ou centro geográfico da região"
+};
+
+function popupHTML(e){
+  return `<div class="pop-h">
+    <div class="cat"><span class="dot" style="background:${CAT[e.cat].c}"></span>${CAT[e.cat].n.toUpperCase()} · ${e.dl.toUpperCase()}</div>
+    <h4>${e.t}</h4></div>
+   <div class="pop-b">
+     <p>${e.x}</p>
+     <div class="pop-geo"><dl>
+       <dt>LOCAL</dt><dd>${e.loc}</dd>
+       <dt>MUNICÍPIO</dt><dd>${e.mun}</dd>
+       <dt>REGIÃO</dt><dd>${e.reg}</dd>
+       <dt>REDEC</dt><dd>${e.redec}</dd>
+       <dt>COORD.</dt><dd>${e.lat.toFixed(4)}, ${e.lng.toFixed(4)}</dd>
+       <dt>PRECISÃO</dt><dd><span class="prec ${e.prec}">${PREC[e.prec]}</span><br><span style="font-size:10px;color:#7d92a8;font-weight:400">${PRECX[e.prec]}</span></dd>
+     </dl></div>
+     <a class="pop-src" href="${e.url}" target="_blank" rel="noopener">↗ ${e.src}</a>
+   </div>`;
+}
+
+D.forEach(e=>{
+  const r = e.w===3 ? 9 : e.w===2 ? 6.5 : 4.5;
+  const m = L.circleMarker([e.lat,e.lng],{
+    radius:r, color:'#fff', weight:2, fillColor:CAT[e.cat].c, fillOpacity:.9
+  }).bindPopup(popupHTML(e),{maxWidth:340,autoPanPadding:[24,24]});
+  m.on('click',()=>highlight(e.id));
+  marks[e.id]=m;
+});
+
+/* ============ RENDER ============ */
+function visible(){ return D.filter(e => active.has(e.cat) && (period==="all"||e.per===period)); }
+
+function drawMap(){
+  for(const k in groups) groups[k].clearLayers();
+  visible().forEach(e => marks[e.id].addTo(groups[e.cat]));
+  document.getElementById('nTot').textContent = visible().length + " registros";
+}
+
+function drawChips(){
+  const box = document.getElementById('chips'); box.innerHTML='';
+  for(const k in CAT){
+    const n = D.filter(e=>e.cat===k && (period==="all"||e.per===period)).length;
+    const on = active.has(k);
+    const l = document.createElement('label');
+    l.className = 'chip' + (on?'':' off');
+    l.style.setProperty('--cc',CAT[k].c);
+    l.innerHTML = `<input type="checkbox" ${on?'checked':''}><span>${CAT[k].n}</span><span class="n">${n}</span>`;
+    l.querySelector('input').addEventListener('change',ev=>{
+      ev.target.checked ? active.add(k) : active.delete(k);
+      render();
+    });
+    box.appendChild(l);
+  }
+}
+
+function drawKPIs(){
+  const box = document.getElementById('kpis'); box.innerHTML='';
+  KPI.filter(k=>period==="all"||k.p===period).forEach(k=>{
+    const d=document.createElement('div');
+    d.className='kpi '+k.k;
+    d.innerHTML=`<span class="yr">${k.yr}</span><div class="tag">${k.tag}</div>
+      <div class="val">${k.val}<span class="unit">${k.unit}</span></div>
+      <div class="desc">${k.desc}</div>`;
+    box.appendChild(d);
+  });
+}
+
+function drawTimeline(){
+  const tl = document.getElementById('tl'); tl.innerHTML='';
+  const list = visible().slice().sort((a,b)=>a.d.localeCompare(b.d));
+  document.getElementById('nEv').textContent = list.length + " FATOS · ORDEM CRONOLÓGICA";
+  let last='';
+  list.forEach(e=>{
+    const y = e.d.slice(0,4);
+    if(y!==last){
+      last=y;
+      const s=document.createElement('div');
+      s.className='yr-sep'; s.textContent=y;
+      tl.appendChild(s);
+    }
+    const d=document.createElement('div');
+    d.className='ev'; d.dataset.id=e.id;
+    d.innerHTML=`<span class="ev-mk" style="color:${CAT[e.cat].c};background:${CAT[e.cat].c}"></span>
+      <div>
+        <div class="ev-d">${e.dl.toUpperCase()} · ${CAT[e.cat].n.toUpperCase()}</div>
+        <div class="ev-t">${e.t}</div>
+        <div class="ev-x">${e.x}</div>
+        <div class="ev-f">
+          <a class="ev-lk" href="${e.url}" target="_blank" rel="noopener">↗ ${e.src}</a>
+          <span class="ev-pin" role="button" tabindex="0">VER NO MAPA</span>
+        </div>
+      </div>`;
+    d.querySelector('.ev-pin').addEventListener('click',ev=>{ev.stopPropagation();goTo(e.id);});
+    d.querySelector('.ev-pin').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.stopPropagation();goTo(e.id);}});
+    d.addEventListener('click',ev=>{ if(ev.target.tagName!=='A') goTo(e.id); });
+    tl.appendChild(d);
+  });
+}
+
+function goTo(id){
+  const e = D.find(x=>x.id===id);
+  if(!active.has(e.cat)){ active.add(e.cat); render(); }
+  map.setView([e.lat,e.lng], Math.max(map.getZoom(),10), {animate:true});
+  marks[id].openPopup();
+  highlight(id);
+  document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function highlight(id){
+  document.querySelectorAll('.ev').forEach(n=>n.classList.toggle('sel', n.dataset.id==String(id)));
+}
+
+function render(){ drawKPIs(); drawChips(); drawMap(); drawTimeline(); }
+
+/* ============ CONTROLES ============ */
+document.querySelectorAll('.pbtn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.pbtn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); period=b.dataset.per; render();
+  });
+});
+document.getElementById('allOn').onclick=()=>{Object.keys(CAT).forEach(k=>active.add(k));render();};
+document.getElementById('allOff').onclick=()=>{active.clear();render();};
+document.getElementById('fitRJ').onclick=()=>map.fitBounds(RJ_BOUNDS,{padding:[24,24]});
+document.getElementById('fitSE').onclick=()=>map.fitBounds(SE_BOUNDS,{padding:[16,16]});
+
+render();
+map.fitBounds(RJ_BOUNDS,{padding:[24,24]});
+</script>
+</body>
+</html>
